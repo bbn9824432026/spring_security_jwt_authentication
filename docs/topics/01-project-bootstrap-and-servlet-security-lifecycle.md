@@ -74,7 +74,7 @@ The complete source is in the project files:
 - [`ProbeController.java`](../../src/main/java/dev/lab/jwt/web/ProbeController.java)
 - [`application.properties`](../../src/main/resources/application.properties)
 
-The controller's `Authentication` argument is resolved after the security filters run:
+The controller's `Authentication` argument reflects the principal exposed to MVC after the security filters run. A `permitAll` policy can allow a request with no authenticated servlet principal, so the handler must not assume that argument is always non-null:
 
 ```java
 @RestController
@@ -82,9 +82,10 @@ public class ProbeController {
 
     @GetMapping("/probe")
     public String probe(Authentication authentication) {
-        // Security filters run before MVC invokes this handler. MVC resolves
-        // Authentication from the SecurityContext those filters established.
-        return "Controller reached as: " + authentication.getName();
+        // A permitAll rule can reach this handler without an authenticated
+        // servlet principal, so Authentication is not guaranteed to be present.
+        return "Controller reached as: "
+                + (authentication == null ? "anonymous" : authentication.getName());
     }
 }
 ```

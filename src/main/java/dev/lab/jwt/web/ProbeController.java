@@ -9,9 +9,14 @@ public class ProbeController {
 
     @GetMapping("/probe")
     public String probe(Authentication authentication) {
-        // Spring Security's servlet filters authenticate and authorize the request
-        // before MVC invokes this handler. MVC resolves Authentication from the
-        // SecurityContext established by those filters for this request.
-        return "Controller reached as: " + authentication.getName();
+        // A permitAll rule can reach this handler without an authenticated
+        // servlet principal, so Authentication is not guaranteed to be present.
+        return "Controller reached as: "
+                + (authentication == null ? "anonymous" : authentication.getName());
+    }
+
+    @GetMapping("/probe/public")
+    public String publicProbe() {
+        return "Public controller reached";
     }
 }
