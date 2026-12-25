@@ -1,6 +1,5 @@
 package dev.lab.jwt.token;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
@@ -8,7 +7,6 @@ import tools.jackson.databind.node.ObjectNode;
 
 import javax.crypto.Mac;
 import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -27,13 +25,9 @@ public class JwsMechanics {
 
     public JwsMechanics(
             ObjectMapper objectMapper,
-            @Value("${jwt.lab.hmac-secret}") String demoSecret) {
-        byte[] keyBytes = demoSecret.getBytes(StandardCharsets.UTF_8);
-        if (keyBytes.length < 32) {
-            throw new IllegalArgumentException("JWT_LAB_HMAC_SECRET must contain at least 32 UTF-8 bytes");
-        }
+            SecretKey demoKey) {
         this.objectMapper = objectMapper;
-        this.demoKey = new SecretKeySpec(keyBytes, "HmacSHA256");
+        this.demoKey = demoKey;
     }
 
     public JwsSnapshot createDemoToken() throws JacksonException, GeneralSecurityException {

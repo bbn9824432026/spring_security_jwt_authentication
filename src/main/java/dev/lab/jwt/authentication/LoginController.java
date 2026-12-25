@@ -1,14 +1,13 @@
 package dev.lab.jwt.authentication;
 
+import dev.lab.jwt.token.AccessTokenIssuer;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,15 +16,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
+import java.util.Map;
 
 @RestController
 public class LoginController {
 
     private final AuthenticationManager authenticationManager;
+    private final AccessTokenIssuer accessTokenIssuer;
 
-    public LoginController(AuthenticationManager authenticationManager) {
+    public LoginController(
+            AuthenticationManager authenticationManager,
+            AccessTokenIssuer accessTokenIssuer) {
         this.authenticationManager = authenticationManager;
+        this.accessTokenIssuer = accessTokenIssuer;
     }
 
     @GetMapping("/auth/csrf")
@@ -39,7 +42,7 @@ public class LoginController {
     }
 
     @PostMapping("/auth/login")
-    public LoginResponse login(@RequestBody LoginRequest request) {
+    public Map<String, Object> login(@RequestBody LoginRequest request) {
         if (request.username() == null || request.username().isBlank()
                 || request.password() == null || request.password().isBlank()) {
             throw new ResponseStatusException(
@@ -48,15 +51,12 @@ public class LoginController {
 
         // This is an unauthenticated request token. The manager/provider, not this
         // controller, decides whether the credentials establish a trusted identity.
-        Authentication authentication = authenticationManager.authenticate(
+        var authentication = authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(
                         request.username(), request.password()));
 
-        // Report only the verified identity and authorities, never credentials.
-        List<String> authorities = authentication.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .toList();
-        return new LoginResponse(authentication.getName(), authorities);
+        // Only the manager's verified principal and authorities become token claims.
+        return accessTokenIssuer.issue(authentication);
     }
 
     @ExceptionHandler(AuthenticationException.class)
@@ -80,9 +80,6 @@ public class LoginController {
         public String toString() {
             return "LoginRequest[username=" + username + ", password=[REDACTED]]";
         }
-    }
-
-    public record LoginResponse(String username, List<String> authorities) {
     }
 
     public record LoginError(String code, String message) {
