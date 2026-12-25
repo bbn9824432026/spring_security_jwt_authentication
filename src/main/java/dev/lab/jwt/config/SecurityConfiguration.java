@@ -29,6 +29,8 @@ public class SecurityConfiguration {
                 .authenticationManager(authenticationManager)
                 // Explicitly choose the API-friendly Basic challenge for this lab.
                 .httpBasic(Customizer.withDefaults())
+                // Install BearerTokenAuthenticationFilter with the configured JwtDecoder.
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
                 // Builds the configured filters into the SecurityFilterChain bean.
                 .build();
     }

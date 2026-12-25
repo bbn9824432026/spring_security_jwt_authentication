@@ -11,7 +11,11 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationProvider;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+
+import java.util.List;
 
 @Configuration
 public class LabAuthenticationConfiguration {
@@ -35,11 +39,15 @@ public class LabAuthenticationConfiguration {
     @Bean
     AuthenticationManager authenticationManager(
             UserDetailsService userDetailsService,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            JwtDecoder jwtDecoder) {
         // Keep the provider inside this explicit manager so Boot does not also
         // attempt to auto-configure a separate global username/password manager.
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
-        return new ProviderManager(provider);
+        // ProviderManager routes Basic and Bearer token types to their matching provider.
+        return new ProviderManager(List.of(
+                provider,
+                new JwtAuthenticationProvider(jwtDecoder)));
     }
 }
