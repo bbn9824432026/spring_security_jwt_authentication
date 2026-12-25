@@ -1,5 +1,6 @@
 package dev.lab.jwt.config;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -16,8 +17,12 @@ public class SecurityConfiguration {
             AuthenticationManager authenticationManager) throws Exception {
         return http
                 .authorizeHttpRequests(authorize -> authorize
+                        // Preserve the original status when the container dispatches an error.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         // This specific rule is evaluated before the catch-all below.
                         .requestMatchers("/probe/public").permitAll()
+                        // Login is public; AuthenticationManager performs its own credential check.
+                        .requestMatchers("/auth/login", "/auth/csrf").permitAll()
                         // Keep every route not explicitly public behind authentication.
                         .anyRequest().authenticated())
                 // HTTP Basic hands its credential token to this provider-backed manager.
